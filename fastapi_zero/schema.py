@@ -5,17 +5,21 @@ class Message(BaseModel):
     message: str
 
 
-class SchemaUsuario(BaseModel):
-    nome_usuario: str
+class UserSchema(BaseModel):
+    username: str
     email: EmailStr
-    senha: str
+    password: str
 
 
-class MostrarUsuario(BaseModel):
-    nome_usuario: str
+class UserPublic(BaseModel):
+    username: str
     email: EmailStr
     id: int
 
 
-class UserDB(SchemaUsuario):
+class UserDB(UserSchema):
     id: int
+
+
+class UserList(BaseModel):
+    users: list[UserPublic]
