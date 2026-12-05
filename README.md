@@ -13,7 +13,7 @@ API REST em FastAPI para gerenciamento de tarefas, com cadastro de usuários.
 
 ## Tecnologias
 
-Python 3.14+, FastAPI, Pydantic, Poetry, pytest, Ruff e Taskipy. Veja no roadmap o que ainda vai entrar (SQLAlchemy, Alembic, PostgreSQL, Docker e outros).
+Python 3.14+, FastAPI, SQLAlchemy, Alembic, Pydantic, Poetry, pytest, Ruff e Taskipy.
 
 ## Como rodar
 
@@ -21,10 +21,13 @@ Requisitos: Python 3.14+ e [Poetry](https://python-poetry.org/).
 
 ```bash
 poetry install
+poetry run alembic upgrade head
 poetry run task run
 ```
 
 A API sobe em <http://127.0.0.1:8000>. A documentação fica em `/docs` (Swagger) e `/redoc`.
+Por padrão, o projeto usa SQLite no arquivo `database.db`. Para usar outro banco,
+defina `DATABASE_URL` no arquivo `.env` antes de executar as migrações.
 
 ## Endpoints
 
@@ -85,4 +88,3 @@ poetry run task format   # ruff check --fix + ruff format
 - [ ] Docker e PostgreSQL
 - [ ] Testes automatizados na integração contínua (GitHub Actions)
 - [ ] Deploy no Fly.io
-
