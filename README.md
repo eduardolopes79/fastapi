@@ -2,11 +2,15 @@
 
 API REST em FastAPI para gerenciamento de tarefas, com cadastro de usuários.
 
-> 🚧 **Projeto em fase inicial.** Por enquanto só existe o CRUD de usuários. O restante está no [Roadmap](#roadmap) e a API ainda vai mudar bastante.
+> 🚧 **Projeto em fase inicial.** Por enquanto existe o CRUD de usuários com persistência em banco de dados. Autenticação e o gerenciamento de tarefas estão no [Roadmap](#roadmap).
 
 ## O que já funciona
 
-- Criar, listar, atualizar e remover usuários.
+- Criar, listar, atualizar e remover usuários em banco SQLAlchemy.
+- Migrar o banco de dados com Alembic.
+- Paginar a lista de usuários pelos parâmetros `limit` e `offset`.
+- Impedir o cadastro de `username` ou `email` já utilizados.
+- Retornar erro de conflito ao atualizar um usuário com dados duplicados.
 - Validação dos dados com Pydantic, incluindo formato de e-mail.
 - A senha não é devolvida nas respostas.
 - Documentação interativa gerada automaticamente (Swagger UI e ReDoc).
@@ -34,9 +38,9 @@ defina `DATABASE_URL` no arquivo `.env` antes de executar as migrações.
 | Método   | Rota               | Descrição           | Sucesso | Erros    |
 | -------- | ------------------ | ------------------- | ------- | -------- |
 | `GET`    | `/`                | Boas-vindas         | 200     | —        |
-| `POST`   | `/users/`          | Cria usuário        | 201     | 422      |
-| `GET`    | `/users/`          | Lista usuários      | 200     | —        |
-| `PUT`    | `/users/{user_id}` | Atualiza usuário    | 200     | 404, 422 |
+| `POST`   | `/users/`          | Cria usuário        | 201     | 409, 422 |
+| `GET`    | `/users/`          | Lista usuários      | 200     | 422      |
+| `PUT`    | `/users/{user_id}` | Atualiza usuário    | 200     | 404, 409, 422 |
 | `DELETE` | `/users/{user_id}` | Remove usuário      | 200     | 404      |
 
 Exemplo:
@@ -47,6 +51,12 @@ curl -X POST http://127.0.0.1:8000/users/ \
   -d '{"username": "alice", "email": "alice@example.com", "password": "secret"}'
 ```
 
+Exemplo de listagem com paginação:
+
+```bash
+curl "http://127.0.0.1:8000/users/?limit=10&offset=0"
+```
+
 ## Testes e qualidade de código
 
 ```bash
@@ -55,20 +65,23 @@ poetry run task lint     # ruff check
 poetry run task format   # ruff check --fix + ruff format
 ```
 
+Os testes cobrem a raiz da API, criação, listagem, atualização e remoção de usuários,
+usuários não encontrados, conflitos de integridade e os campos de data do banco.
+
 ## Limitações atuais
 
-- Os usuários ficam em uma lista em memória e somem quando o servidor reinicia.
 - A senha é guardada sem hash.
 - Não há autenticação: qualquer pessoa pode editar ou apagar qualquer usuário.
-- O ID é a posição na lista, então apagar um usuário muda o ID dos seguintes.
-- `username` e `email` podem se repetir.
+- Não há tarefas associadas aos usuários.
+- Ainda não há Docker, PostgreSQL ou pipeline de CI/CD.
 
 ## Roadmap
 
 **Dados**
-- [ ] Banco de dados com SQLAlchemy
-- [ ] Migrações com Alembic
-- [ ] Impedir `username` e `email` duplicados
+- [x] Banco de dados com SQLAlchemy
+- [x] Migrações com Alembic
+- [x] Impedir `username` duplicados
+- [x] Impedir `email` duplicados na criação e informar conflito na atualização
 
 **Autenticação**
 - [ ] Hash de senha
