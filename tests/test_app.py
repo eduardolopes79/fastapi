@@ -27,28 +27,20 @@ def test_criar_usuario(client):
     }
 
 
-def test_read_users(client):
-    response = client.get('/users/')
-
-    assert response.status_code == HTTPStatus.OK
-    assert response.json() == {
-        'users': []
-    }
-
-
-def test_read_users_with_user(client, user):
+def test_read_users(client, user, token):
     user_schema = UserPublic.model_validate(user).model_dump()
-    response = client.get('/users/')
+    response = client.get(
+        '/users/', headers={'Authorization': f'Bearer {token}'}
+    )
 
     assert response.status_code == HTTPStatus.OK
-    assert response.json() == {
-        'users': [user_schema]
-    }
+    assert response.json() == {'users': [user_schema]}
 
 
-def test_update_users(client, user):
+def test_update_users(client, user, token):
     response = client.put(
         '/users/1',
+        headers={'Authorization': f'Bearer {token}'},
         json={
             'username': 'bob',
             'email': 'bob@example.com',
@@ -64,10 +56,10 @@ def test_update_users(client, user):
     }
 
 
-def test_update_user_should_not_found(client, user):
-    UserPublic.model_validate(user).model_dump()
+def test_update_user_should_forbid_different_user_id(client, user, token):
     response = client.put(
         '/users/2',
+        headers={'Authorization': f'Bearer {token}'},
         json={
             'username': 'bob',
             'email': 'bob@example.com',
@@ -75,39 +67,63 @@ def test_update_user_should_not_found(client, user):
         },
     )
 
-    assert response.status_code == HTTPStatus.NOT_FOUND
-    assert response.json() == {'detail': 'Usuário não encontrado'}
+    assert response.status_code == HTTPStatus.FORBIDDEN
+    assert response.json() == {'detail': 'Você não tem permissão.'}
 
 
-def test_delete_user(client, user):
-    response = client.delete('/users/1')
+def test_delete_user(client, user, token):
+    response = client.delete(
+        f'/users/{user.id}',
+        headers={'Authorization': f'Bearer {token}'},
+    )
 
     assert response.status_code == HTTPStatus.OK
     assert response.json() == {'message': 'Usuário deletado'}
 
 
-def test_delete_user_return_not_found(client, user):
-    response = client.delete('/users/2')
+def test_delete_user_should_forbid_different_user_id(client, user, token):
+    response = client.delete(
+        '/users/2',
+        headers={'Authorization': f'Bearer {token}'},
+    )
 
-    assert response.json() == {'detail': 'Usuário não encontrado'}
-    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response.json() == {'detail': 'Você não tem permissão.'}
+    assert response.status_code == HTTPStatus.FORBIDDEN
 
 
-def test_update_integrety_error(client, user):
-    client.post('/users/', json={
-                    'username': 'eduardo',
-                    'email': 'eduardo@example.com',
-                    'password': 'secret,',
-                },
-            )
+def test_update_integrety_error(client, user, token):
+    client.post(
+        '/users/',
+        headers={'Authorization': f'Bearer {token}'},
+        json={
+            'username': 'eduardo',
+            'email': 'eduardo@example.com',
+            'password': 'secret,',
+        },
+    )
 
-    response = client.put(f'/users/{user.id}',
-                json={
-                   'username': 'eduardo',
-                   'email': 'bob@example.com',
-                   'password': 'mynewpassword'
-               },
-            )
+    response = client.put(
+        f'/users/{user.id}',
+        headers={'Authorization': f'Bearer {token}'},
+        json={
+            'username': 'eduardo',
+            'email': 'bob@example.com',
+            'password': 'mynewpassword',
+        },
+    )
 
     assert response.status_code == HTTPStatus.CONFLICT
     assert response.json() == {'detail': 'Usuário ou email já existem.'}
+
+
+def test_get_token(client, user):
+    response = client.post(
+        '/token/',
+        data={'username': user.email, 'password': user.clean_password},
+    )
+
+    token = response.json()
+
+    assert response.status_code == HTTPStatus.OK
+    assert token['token_type'] == 'Bearer'
+    assert 'access_token' in token

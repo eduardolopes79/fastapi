@@ -24,3 +24,8 @@ class UserDB(UserSchema):
 
 class UserList(BaseModel):
     users: list[UserPublic]
+
+
+class JWTToken(BaseModel):
+    access_token: str
+    token_type: str
