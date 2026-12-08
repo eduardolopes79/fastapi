@@ -34,7 +34,7 @@ def create_user(user: UserSchema, session: T_Session):
     if db_user:
         if db_user.username == user.username:
             raise HTTPException(
-                detail='Esse nome de usuário já está sendo utilizado',
+                detail='Esse nome de usuário já está em uso',
                 status_code=HTTPStatus.CONFLICT,
             )
         elif db_user.email == user.email:
@@ -101,6 +101,7 @@ def user_delete(
     session: T_Session,
     current_user: CurrentUser,
 ):
+
     if current_user.id != user_id:
         raise HTTPException(
             detail='Você não tem permissão.',

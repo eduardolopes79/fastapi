@@ -20,6 +20,50 @@ def test_criar_usuario(client):
     }
 
 
+def test_create_user_with_same_username(client):
+    client.post(
+        '/users/',
+        json={
+            'username': 'alice',
+            'email': 'alice@example.com',
+            'password': 'secret',
+        },
+    )
+
+    response = client.post(
+        '/users/',
+        json={
+            'username': 'alice',
+            'email': 'bob@example.com',
+            'password': 'secret',
+        },
+    )
+    assert response.json() == {'detail': 'Esse nome de usuário já está em uso'}
+    assert response.status_code == HTTPStatus.CONFLICT
+
+
+def test_creat_user_with_same_email(client):
+    client.post(
+        '/users/',
+        json={
+            'username': 'alice',
+            'email': 'alice@example.com',
+            'password': 'secret'
+        },
+    )
+
+    response = client.post(
+        '/users/',
+        json={
+            'username': 'bob',
+            'email': 'alice@example.com',
+            'password': 'secret',
+        },
+    )
+    assert response.json() == {'detail': 'Esse email já foi registrado'}
+    assert response.status_code == HTTPStatus.CONFLICT
+
+
 def test_read_users(client, user, token):
     user_schema = UserPublic.model_validate(user).model_dump()
     response = client.get(

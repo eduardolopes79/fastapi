@@ -24,3 +24,27 @@ def test_jwt_invalid_token(client):
 
     assert response.status_code == HTTPStatus.UNAUTHORIZED
     assert response.json() == {'detail': 'Credenciais inválidas'}
+
+
+def test_token_without_subject(client):
+    token = create_access_token({})
+
+    response = client.get(
+        '/users/',
+        headers={'Authorization': f'Bearer {token}'},
+    )
+
+    assert response.status_code == HTTPStatus.UNAUTHORIZED
+    assert response.json() == {'detail': 'Credenciais inválidas'}
+
+
+def test_token_for_unknown_user(client):
+    token = create_access_token({'sub': 'nao-existe@example.com'})
+
+    response = client.get(
+        '/users/',
+        headers={'Authorization': f'Bearer {token}'},
+    )
+
+    assert response.status_code == HTTPStatus.UNAUTHORIZED
+    assert response.json() == {'detail': 'Credenciais inválidas'}
