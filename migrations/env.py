@@ -52,7 +52,7 @@ def do_run_migrations(connection):
         context.run_migrations()
 
 
-async def run_async_migrations_online() -> None:
+async def run_async_migrations() -> None:
     connectable = async_engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
@@ -62,11 +62,9 @@ async def run_async_migrations_online() -> None:
     async with connectable.connect() as connection:
         await connection.run_sync(do_run_migrations)
 
-        with context.begin_transaction():
-            context.run_migrations()
+def run_migrations_online() -> None:
+    asyncio.run(run_async_migrations())
 
-def run_migrations_online(run_async_migrations_online) -> None:
-    asyncio.run()
 
 if context.is_offline_mode():
     run_migrations_offline()

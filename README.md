@@ -31,7 +31,7 @@ autenticação, autorização e testes automatizados.
 | --- | --- |
 | Linguagem e API | Python 3.14+, FastAPI |
 | Validação e configuração | Pydantic, pydantic-settings |
-| Banco de dados | SQLAlchemy síncrono, SQLite, Alembic |
+| Banco de dados | SQLAlchemy assíncrono, SQLite com aiosqlite, Alembic |
 | Segurança | JWT (PyJWT), hash de senha Argon2 (pwdlib) |
 | Desenvolvimento | Poetry, pytest, pytest-cov, Ruff, Taskipy |
 
@@ -47,7 +47,7 @@ poetry run python -c "import secrets; print(secrets.token_urlsafe(32))"
 Crie um arquivo `.env` na raiz do projeto antes de executar as migrações:
 
 ```dotenv
-DATABASE_URL=sqlite:///./database.db
+DATABASE_URL=sqlite+aiosqlite:///./database.db
 SECRET_KEY=cole-aqui-a-chave-gerada
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
@@ -66,7 +66,8 @@ poetry run task run
 A API sobe em <http://127.0.0.1:8000>. A documentação fica em `/docs`
 (Swagger UI) e `/redoc`.
 
-Para usar outro banco, altere `DATABASE_URL` no arquivo `.env`.
+Para usar outro banco, configure em `DATABASE_URL` uma URL com o driver
+assíncrono correspondente.
 
 ## Autenticação
 
@@ -148,9 +149,10 @@ Abra `htmlcov/index.html` para consultar o relatório.
 
 ## Estado atual
 
-O projeto está na etapa de usuários e autenticação. Ainda não há rotas para
-tarefas, e a aplicação usa SQLAlchemy síncrono e SQLite. Containers, integração
-contínua e deploy também estão planejados, não implementados.
+O projeto está na etapa de usuários e autenticação. As rotas e o acesso ao
+banco usam operações assíncronas com SQLAlchemy e SQLite via aiosqlite. Ainda
+não há rotas para tarefas. Containers, integração contínua e deploy também
+estão planejados, não implementados.
 
 ## Roadmap
 
@@ -158,7 +160,6 @@ contínua e deploy também estão planejados, não implementados.
   cadastrar, listar, atualizar e excluir.
 - [ ] Restringir o acesso às tarefas ao usuário proprietário.
 - [ ] Adicionar filtros e paginação à listagem de tarefas.
-- [ ] Tornar a aplicação e o acesso ao banco de dados assíncronos.
 - [ ] Aprimorar a autenticação com renovação de tokens e cobertura de cenários
   de erro.
 - [ ] Adicionar Docker e suporte a PostgreSQL.
