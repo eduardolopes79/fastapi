@@ -3,7 +3,7 @@ from http import HTTPStatus
 from fastapi_zero.schema import UserPublic
 
 
-def test_criar_usuario(client):
+def test_create_user(client):
     response = client.post(
         '/users/',
         json={
@@ -42,13 +42,13 @@ def test_create_user_with_same_username(client):
     assert response.status_code == HTTPStatus.CONFLICT
 
 
-def test_creat_user_with_same_email(client):
+def test_create_user_with_same_email(client):
     client.post(
         '/users/',
         json={
             'username': 'alice',
             'email': 'alice@example.com',
-            'password': 'secret'
+            'password': 'secret',
         },
     )
 
