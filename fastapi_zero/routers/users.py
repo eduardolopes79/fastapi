@@ -102,19 +102,21 @@ async def user_delete(
     current_user: CurrentUser,
 ):
 
+    user_to_delete = await session.get(User, user_id)
+
+    if not user_to_delete:
+        raise HTTPException(
+            detail='Usuário não encontrado',
+            status_code=HTTPStatus.NOT_FOUND,
+        )
+
     if current_user.id != user_id:
         raise HTTPException(
             detail='Você não tem permissão.',
             status_code=HTTPStatus.FORBIDDEN,
         )
 
-    if not current_user:
-        raise HTTPException(
-            detail='Usuário não encontrado',
-            status_code=HTTPStatus.NOT_FOUND,
-        )
-
-    await session.delete(current_user)
+    await session.delete(user_to_delete)
     await session.commit()
 
     return {'message': 'Usuário deletado'}

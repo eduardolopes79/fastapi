@@ -107,10 +107,12 @@ curl "http://127.0.0.1:8000/users/?limit=10&offset=0" \
 | `POST` | `/auth/token` | Gera token de acesso | Não | 200, 401, 422 |
 | `GET` | `/users/` | Lista usuários (`limit=10`, `offset=0` por padrão) | Bearer token | 200, 401, 422 |
 | `PUT` | `/users/{user_id}` | Atualiza o próprio usuário | Bearer token | 200, 401, 403, 409, 422 |
-| `DELETE` | `/users/{user_id}` | Exclui o próprio usuário | Bearer token | 200, 401, 403 |
+| `DELETE` | `/users/{user_id}` | Exclui o próprio usuário | Bearer token | 200, 401, 403, 404 |
 
 O token só permite atualizar ou excluir o usuário cujo ID corresponde ao
-usuário autenticado. Tentar acessar outro ID retorna `403 Forbidden`.
+usuário autenticado. Para atualização, um ID diferente retorna `403 Forbidden`.
+Na exclusão, um ID inexistente retorna `404 Not Found`; um ID existente que
+pertence a outro usuário retorna `403 Forbidden`.
 
 ## Estrutura do projeto
 

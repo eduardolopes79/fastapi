@@ -74,7 +74,7 @@ def test_read_users(client, user, token):
     assert response.json() == {'users': [user_schema]}
 
 
-def test_update_users(client, user, token):
+def test_update_users(client, token):
     response = client.put(
         '/users/1',
         headers={'Authorization': f'Bearer {token}'},
@@ -93,9 +93,9 @@ def test_update_users(client, user, token):
     }
 
 
-def test_update_user_should_forbid_different_user_id(client, user, token):
+def test_update_user_with_wrong_user_id(client, other_user, token):
     response = client.put(
-        '/users/2',
+        f'/users/{other_user.id}',
         headers={'Authorization': f'Bearer {token}'},
         json={
             'username': 'bob',
@@ -118,14 +118,25 @@ def test_delete_user(client, user, token):
     assert response.json() == {'message': 'Usuário deletado'}
 
 
-def test_delete_user_should_forbid_different_user_id(client, user, token):
+def test_delete_user_with_wrong_user_id(client, other_user, token):
     response = client.delete(
-        '/users/2',
+        f'/users/{other_user.id}',
         headers={'Authorization': f'Bearer {token}'},
     )
 
     assert response.json() == {'detail': 'Você não tem permissão.'}
     assert response.status_code == HTTPStatus.FORBIDDEN
+
+
+def test_delete_user_with_user_id_nonexistent(client, user, other_user, token):
+    nonexistent_id = max(user.id, other_user.id) + 1
+    response = client.delete(
+        f'/users/{nonexistent_id}',
+        headers={'Authorization': f'Bearer {token}'},
+    )
+
+    assert response.json() == {'detail': 'Usuário não encontrado'}
+    assert response.status_code == HTTPStatus.NOT_FOUND
 
 
 def test_update_integrety_error(client, user, token):
