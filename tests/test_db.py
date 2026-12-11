@@ -29,4 +29,5 @@ async def test_create_table_user(session: AsyncSession, mock_db_time):
             'password': 'test',
             'created_at': time,
             'update_at': time,
+            'todos': []
         }
