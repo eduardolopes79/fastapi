@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from fastapi_zero.models import TodoState
@@ -38,6 +40,12 @@ class FilterPage(BaseModel):
     limit: int = Field(ge=0, default=10)
 
 
+class FilterTodo(FilterPage):
+    title: str | None = Field(None, min_length=3, max_length=30)
+    description: str | None = Field(None, max_length=500)
+    state: TodoState | None = None
+
+
 class TodoSchema(BaseModel):
     title: str
     description: str
@@ -46,3 +54,15 @@ class TodoSchema(BaseModel):
 
 class TodoPublic(TodoSchema):
     id: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class TodoList(BaseModel):
+    todos: list[TodoPublic]
+
+
+class TodoUpdate(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    state: TodoState | None = None
