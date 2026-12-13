@@ -26,5 +26,8 @@ jobs:
       - name: Adicionando as dependências
         run: poetry install
 
+      - name: Adionando linter
+        run: poetry run task lint
+
       - name: Executar testes
         run: poetry run task test
