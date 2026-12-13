@@ -1,11 +1,14 @@
+import asyncio
+import sys
 from http import HTTPStatus
 
 from fastapi import FastAPI
 
 from fastapi_zero.routers import auth, todos, users
-from fastapi_zero.schema import (
-    Message,
-)
+from fastapi_zero.schema import Message
+
+if sys.platform == 'win32':  # pragma: no cover
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 app = FastAPI()
 

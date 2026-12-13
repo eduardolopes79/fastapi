@@ -242,3 +242,17 @@ async def test_patch_todo(session, client, user, token):
 
     assert response.status_code == HTTPStatus.OK
     assert response.json()['title'] == 'teste!'
+
+
+def test_todo_not_found(client, token, user, other_user):
+    todo = user.id
+    other_todo = other_user.id
+    nonexistent_todo_id = max(todo, other_todo) + 1
+
+    response = client.get(
+        f'/todos/{nonexistent_todo_id}',
+        headers={'Authorization': f'Bearer {token}'}
+    )
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response.json() == {'detail': 'Tarefa não encontrada.'}
