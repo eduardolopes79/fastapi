@@ -1,50 +1,47 @@
 # FastAPI Zero
 
-API REST de gerenciamento de usuários, construída com FastAPI, SQLAlchemy e
-autenticação JWT.
+API REST assíncrona para gerenciamento de usuários e tarefas, com autenticação
+JWT, persistência relacional, containers Docker e integração contínua.
 
-> Projeto em desenvolvimento. O escopo atual cobre cadastro e autenticação;
-> o gerenciamento de tarefas e a implantação estão entre os próximos passos.
+## Funcionalidades
 
-## Sobre o projeto
-
-O objetivo é construir, passo a passo, uma API para cadastro e gerenciamento
-de usuários. O projeto exercita conceitos comuns de desenvolvimento backend:
-rotas HTTP, validação de dados, persistência relacional, migrações,
-autenticação, autorização e testes automatizados.
-
-## Funcionalidades implementadas
-
-- Cadastro de usuários com validação de e-mail; senhas são armazenadas com
-  hash Argon2.
-- Login com e-mail e senha, com emissão de token JWT.
-- Listagem paginada de usuários, disponível para clientes autenticados, com
-  `limit` e `offset`.
-- Atualização e exclusão restritas à própria conta autenticada.
-- Rejeição de nomes de usuário e e-mails duplicados.
-- Persistência com SQLAlchemy e evolução do esquema por migrações Alembic.
-- Documentação interativa da API em Swagger UI e ReDoc.
+- Cadastro de usuários com validação de e-mail e senha protegida por hash
+  Argon2.
+- Autenticação por e-mail e senha com tokens JWT Bearer.
+- Listagem paginada de usuários e restrição de atualização e exclusão à conta
+  autenticada.
+- CRUD de tarefas associado ao usuário autenticado.
+- Filtros de tarefas por título, descrição e estado, com paginação.
+- Estados disponíveis para tarefas: `draft`, `todo`, `doing`, `done` e `trash`.
+- Persistência assíncrona com SQLAlchemy e migrações Alembic.
+- Suporte a SQLite no desenvolvimento local e PostgreSQL em containers.
+- Ambiente Docker Compose com aplicação, banco de dados e volume persistente.
+- Testes isolados com PostgreSQL em Testcontainers.
+- Pipeline no GitHub Actions para lint e testes em cada push ou pull request.
+- Documentação interativa disponível em Swagger UI e ReDoc.
 
 ## Tecnologias
 
 | Área | Ferramentas |
 | --- | --- |
-| Linguagem e API | Python 3.14+, FastAPI |
-| Validação e configuração | Pydantic, pydantic-settings |
-| Banco de dados | SQLAlchemy assíncrono, SQLite com aiosqlite, Alembic |
-| Segurança | JWT (PyJWT), hash de senha Argon2 (pwdlib) |
-| Desenvolvimento | Poetry, pytest, pytest-cov, Ruff, Taskipy |
+| Linguagem e API | Python 3.15, FastAPI, Uvicorn |
+| Validação | Pydantic, Pydantic Settings |
+| Banco de dados | SQLAlchemy assíncrono, SQLite, PostgreSQL, Alembic |
+| Segurança | PyJWT, pwdlib com Argon2 |
+| Testes | pytest, pytest-asyncio, factory-boy, Testcontainers |
+| Qualidade | Ruff, Taskipy, pytest-cov |
+| Infraestrutura | Docker, Docker Compose, GitHub Actions |
 
-## Como rodar
+## Executando localmente
 
-Requisitos: Python 3.14+ e [Poetry](https://python-poetry.org/).
+Requisitos: Python 3.15+, Poetry e Docker, quando for usar PostgreSQL.
 
 ```bash
 poetry install
 poetry run python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-Crie um arquivo `.env` na raiz do projeto antes de executar as migrações:
+Crie um arquivo `.env` na raiz do projeto:
 
 ```dotenv
 DATABASE_URL=sqlite+aiosqlite:///./database.db
@@ -53,9 +50,6 @@ ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
 ```
 
-Substitua `SECRET_KEY` pelo valor gerado pelo comando acima. O arquivo `.env`
-é ignorado pelo Git; não o versione.
-
 Depois, aplique as migrações e inicie a API:
 
 ```bash
@@ -63,107 +57,153 @@ poetry run alembic upgrade head
 poetry run task run
 ```
 
-A API sobe em <http://127.0.0.1:8000>. A documentação fica em `/docs`
-(Swagger UI) e `/redoc`.
+A API fica disponível em <http://127.0.0.1:8000>, com documentação em `/docs`
+e `/redoc`.
 
-Para usar outro banco, configure em `DATABASE_URL` uma URL com o driver
-assíncrono correspondente.
+## Executando com Docker Compose
+
+O Compose inicia a API e o PostgreSQL, aplica as migrações pelo
+`entrypoint.sh` e preserva os dados do banco no volume `pgdata`.
+
+```bash
+docker compose up --build
+```
+
+Para iniciar os serviços em segundo plano:
+
+```bash
+docker compose up -d --build
+```
+
+Para parar os serviços:
+
+```bash
+docker compose down
+```
+
+A aplicação é exposta em <http://127.0.0.1:8000>. O PostgreSQL fica exposto na
+porta `5432`.
 
 ## Autenticação
 
 1. Crie uma conta com `POST /users/`.
-2. Faça login em `POST /auth/token`, enviando um formulário
-   `application/x-www-form-urlencoded`. O campo OAuth2 `username` deve conter o
-   e-mail cadastrado; `password` recebe a senha.
-3. Use o valor de `access_token` retornado no cabeçalho
-   `Authorization: Bearer <access_token>` nas rotas protegidas.
+2. Envie as credenciais para `POST /auth/token/` como formulário
+   `application/x-www-form-urlencoded`. No campo `username`, informe o e-mail.
+3. Envie o `access_token` no cabeçalho:
+   `Authorization: Bearer <access_token>`.
 
-O algoritmo e o tempo de expiração são configurados por `ALGORITHM` e
-`ACCESS_TOKEN_EXPIRE_MINUTES`. Use uma chave forte em `SECRET_KEY`; em produção,
-forneça as configurações por variáveis de ambiente e mantenha os segredos fora
-do controle de versão.
-
-Exemplo de login:
+Exemplo:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/auth/token \
+curl -X POST http://127.0.0.1:8000/auth/token/ \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "username=alice@example.com&password=secret"
 ```
 
-Exemplo de listagem autenticada:
-
-```bash
-curl "http://127.0.0.1:8000/users/?limit=10&offset=0" \
-  -H "Authorization: Bearer <access_token>"
-```
-
 ## Endpoints
 
-| Método | Rota | Descrição | Autenticação | Respostas principais |
-| --- | --- | --- | --- | --- |
-| `GET` | `/` | Boas-vindas | Não | 200 |
-| `POST` | `/users/` | Cria usuário | Não | 201, 409, 422 |
-| `POST` | `/auth/token` | Gera token de acesso | Não | 200, 401, 422 |
-| `GET` | `/users/` | Lista usuários (`limit=10`, `offset=0` por padrão) | Bearer token | 200, 401, 422 |
-| `PUT` | `/users/{user_id}` | Atualiza o próprio usuário | Bearer token | 200, 401, 403, 409, 422 |
-| `DELETE` | `/users/{user_id}` | Exclui o próprio usuário | Bearer token | 200, 401, 403, 404 |
+| Método | Rota | Descrição | Autenticação |
+| --- | --- | --- | --- |
+| `GET` | `/` | Mensagem de boas-vindas | Não |
+| `POST` | `/users/` | Cria usuário | Não |
+| `POST` | `/auth/token/` | Gera token de acesso | Não |
+| `GET` | `/users/` | Lista usuários com `limit` e `offset` | Bearer |
+| `PUT` | `/users/{user_id}` | Atualiza o próprio usuário | Bearer |
+| `DELETE` | `/users/{user_id}` | Exclui o próprio usuário | Bearer |
+| `POST` | `/todos/` | Cria uma tarefa | Bearer |
+| `GET` | `/todos/` | Lista tarefas do usuário autenticado | Bearer |
+| `GET` | `/todos/{todo_id}` | Consulta uma tarefa do usuário | Bearer |
+| `PATCH` | `/todos/{todo_id}` | Atualiza uma tarefa do usuário | Bearer |
+| `DELETE` | `/todos/{todo_id}` | Exclui uma tarefa do usuário | Bearer |
 
-O token só permite atualizar ou excluir o usuário cujo ID corresponde ao
-usuário autenticado. Para atualização, um ID diferente retorna `403 Forbidden`.
-Na exclusão, um ID inexistente retorna `404 Not Found`; um ID existente que
-pertence a outro usuário retorna `403 Forbidden`.
+A listagem de tarefas aceita `title`, `description`, `state`, `limit` e
+`offset` como parâmetros de consulta. Todas as operações sobre tarefas são
+limitadas aos registros do usuário autenticado.
+
+Exemplo de criação de tarefa:
+
+```bash
+curl -X POST http://127.0.0.1:8000/todos/ \
+  -H "Authorization: Bearer <access_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Estudar FastAPI","description":"Revisar os testes","state":"todo"}'
+```
+
+## Banco de dados
+
+No desenvolvimento local, o projeto pode usar SQLite com
+`sqlite+aiosqlite:///./database.db`. Para PostgreSQL, a URL deve seguir o formato:
+
+```dotenv
+DATABASE_URL=postgresql+psycopg://app_user:app_password@localhost:5432/app_db
+```
+
+Quando o Compose estiver em uso, o host do banco é o nome do serviço
+`fastzero_database`, não `localhost`:
+
+```dotenv
+DATABASE_URL=postgresql+psycopg://app_user:app_password@fastzero_database:5432/app_db
+```
+
+As alterações no esquema são gerenciadas pelo Alembic:
+
+```bash
+poetry run alembic revision --autogenerate -m "descricao"
+poetry run alembic upgrade head
+```
+
+## Testes
+
+Os testes usam um container PostgreSQL iniciado pelo Testcontainers. Portanto,
+Docker deve estar ativo na máquina para executar a suíte.
+
+```bash
+poetry run task lint
+poetry run task test
+poetry run coverage html
+```
+
+`task test` executa o Ruff e a suíte pytest com cobertura. O relatório HTML é
+gravado em `htmlcov/index.html`.
+
+## Integração contínua
+
+O workflow em `.github/workflows/pipeline.yml` é acionado por `push` e
+`pull_request`. Ele configura o Python e o Poetry, instala as dependências,
+executa o lint e roda os testes.
+
+As configurações usadas pelo pipeline são armazenadas como Secrets no GitHub:
+
+- `DATABASE_URL`
+- `SECRET_KEY`
+- `ALGORITHM`
+- `ACCESS_TOKEN_EXPIRE_MINUTES`
+
+O CLI do GitHub pode adicionar todas as variáveis de um `.env`:
+
+```bash
+gh secret set -f .env
+```
 
 ## Estrutura do projeto
 
 ```text
 fastapi_zero/
-├── routers/
-│   ├── auth.py       # Login e emissão de tokens
-│   └── users.py      # Rotas de cadastro e gerenciamento de usuários
-├── app.py            # Aplicação FastAPI e registro dos routers
-├── database.py       # Engine e sessões SQLAlchemy
-├── models.py         # Modelos persistidos no banco
-├── schema.py         # Schemas e validação com Pydantic
-├── security.py       # Hash de senha e operações com JWT
-└── settings.py       # Configurações carregadas do ambiente
-migrations/           # Migrações Alembic
-tests/                # Testes automatizados
+├── fastapi_zero/
+│   ├── routers/
+│   │   ├── auth.py       # Login e emissão de tokens
+│   │   ├── todos.py      # CRUD e filtros de tarefas
+│   │   └── users.py      # CRUD de usuários
+│   ├── app.py            # Aplicação FastAPI e registro dos routers
+│   ├── database.py       # Engine e sessões assíncronas
+│   ├── models.py         # Modelos SQLAlchemy
+│   ├── schema.py         # Schemas Pydantic
+│   ├── security.py       # Senhas e JWT
+│   └── settings.py       # Configurações do ambiente
+├── migrations/           # Migrações Alembic
+├── tests/                # Testes automatizados
+├── .github/workflows/    # Pipeline de CI
+├── Dockerfile
+├── compose.yaml
+└── entrypoint.sh
 ```
-
-## Testes e qualidade de código
-
-O comando de testes executa o lint e a suíte com cobertura:
-
-```bash
-poetry run task test
-poetry run task lint
-poetry run task format
-```
-
-Para gerar ou atualizar o relatório HTML de cobertura:
-
-```bash
-poetry run coverage html
-```
-
-Abra `htmlcov/index.html` para consultar o relatório.
-
-## Estado atual
-
-O projeto está na etapa de usuários e autenticação. As rotas e o acesso ao
-banco usam operações assíncronas com SQLAlchemy e SQLite via aiosqlite. Ainda
-não há rotas para tarefas. Containers, integração contínua e deploy também
-estão planejados, não implementados.
-
-## Roadmap
-
-- [ ] Criar tarefas associadas ao usuário autenticado, com operações para
-  cadastrar, listar, atualizar e excluir.
-- [ ] Restringir o acesso às tarefas ao usuário proprietário.
-- [ ] Adicionar filtros e paginação à listagem de tarefas.
-- [ ] Aprimorar a autenticação com renovação de tokens e cobertura de cenários
-  de erro.
-- [ ] Adicionar Docker e suporte a PostgreSQL.
-- [ ] Automatizar testes e verificações de qualidade em um pipeline de CI.
-- [ ] Preparar e documentar o deploy da aplicação.
