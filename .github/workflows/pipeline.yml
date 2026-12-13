@@ -9,4 +9,13 @@ jobs:
       - name: Instalar o python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.15.2'
+          python-version: '3.15'
+      
+      - name: Instalar o poetry
+        run: pipx install poetry
+
+      - name: Adicionando as dependências
+        run: poetry install
+
+      - name: Executar testes
+        run: poetry run task test
